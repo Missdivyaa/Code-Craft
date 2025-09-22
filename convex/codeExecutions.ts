@@ -22,7 +22,12 @@ export const saveExecution = mutation({
       .filter((q) => q.eq(q.field("userId"), identity.subject))
       .first();
 
-    if (!user?.isPro && args.language !== "javascript") {
+    // Allow JavaScript, Python, and Java by default, others require Pro
+    const freeLanguages = ["javascript", "python", "java"];
+    const trimmedLanguage = args.language.trim();
+    const lowerLanguage = args.language.toLowerCase();
+    
+    if (!user?.isPro && !freeLanguages.includes(args.language) && !freeLanguages.includes(trimmedLanguage) && !freeLanguages.includes(lowerLanguage)) {
       throw new ConvexError("Pro subscription required to use this language");
     }
 
