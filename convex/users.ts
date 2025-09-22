@@ -53,3 +53,26 @@ export const getUser = query({
       return user;
     },
   });
+
+// Development helper: Upgrade user to pro status
+export const upgradeToPro = mutation({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_userId")
+      .filter((q) => q.eq(q.field("userId"), args.userId))
+      .first();
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    await ctx.db.patch(user._id, {
+      isPro: true,
+      ProSince: Date.now(),
+    });
+    
+    return { success: true };
+  },
+});
