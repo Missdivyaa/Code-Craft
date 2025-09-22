@@ -14,17 +14,24 @@ export async function POST(request: NextRequest) {
     }
 
     // Construct prompt with language context
-    const fullPrompt = `Generate code in ${language}. Here's what I want to do:\n${prompt}\nProvide only the code without any explanations.`;
+    const fullPrompt = `Generate code in ${language}. Here's what I want to do:\n${prompt}\nProvide only the code without any explanations, markdown formatting, or code block syntax. Just return the raw code.`;
 
     // Get Gemini model
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
     // Generate code
     const result = await model.generateContent(fullPrompt);
     const response = await result.response;
     const generatedCode = response.text();
 
-    return NextResponse.json({ code: generatedCode });
+    // Clean the generated code by removing markdown formatting
+    const cleanCode = generatedCode
+      .replace(/^```\w*\n?/gm, '') // Remove opening code block markers
+      .replace(/\n?```$/gm, '') // Remove closing code block markers
+      .replace(/^```$/gm, '') // Remove standalone code block markers
+      .trim(); // Remove leading/trailing whitespace
+
+    return NextResponse.json({ code: cleanCode });
   } catch (error) {
     console.error('Code generation error:', error);
     return NextResponse.json(
